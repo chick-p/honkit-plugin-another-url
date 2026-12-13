@@ -47,3 +47,16 @@ test("Generate another link", async () => {
   const content = result.get("id/dest.html").$.html();
   expect(normalizeHtml(content)).toEqual(normalizeHtml(htmlContent));
 });
+
+test("Keep a page without anotherUrls", async () => {
+  const result = await tester
+    .builder()
+    .withContent("# Index")
+    .withLocalPlugin(path.join(__dirname, "."))
+    .withBookJson({
+      title: "Test Book",
+      plugins: ["another-url"],
+    })
+    .create();
+  expect(result.get("index.html").content).toEqual('<h1 id="index">Index</h1>');
+});
