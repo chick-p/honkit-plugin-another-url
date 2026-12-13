@@ -29,9 +29,11 @@ const htmlContent = `<!DOCTYPE html><html lang="en"><head>
       </body></html>`;
 
 test("Generate another link", async () => {
+  // Only "src" has anotherUrls: the pages are generated in parallel,
+  // so two pages writing the same file would make the result depend on timing.
   const result = await tester
     .builder()
-    .withContent(markdownContent)
+    .withContent("# Index")
     .withPage("src", markdownContent)
     .withLocalPlugin(path.join(__dirname, "."))
     .withBookJson({
