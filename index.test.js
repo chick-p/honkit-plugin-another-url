@@ -29,9 +29,11 @@ const htmlContent = `<!DOCTYPE html><html lang="en"><head>
       </body></html>`;
 
 test("Generate another link", async () => {
+  // Only "src" has anotherUrls: the pages are generated in parallel,
+  // so two pages writing the same file would make the result depend on timing.
   const result = await tester
     .builder()
-    .withContent(markdownContent)
+    .withContent("# Index")
     .withPage("src", markdownContent)
     .withLocalPlugin(path.join(__dirname, "."))
     .withBookJson({
@@ -46,4 +48,17 @@ test("Generate another link", async () => {
     .create();
   const content = result.get("id/dest.html").$.html();
   expect(normalizeHtml(content)).toEqual(normalizeHtml(htmlContent));
+});
+
+test("Keep a page without anotherUrls", async () => {
+  const result = await tester
+    .builder()
+    .withContent("# Index")
+    .withLocalPlugin(path.join(__dirname, "."))
+    .withBookJson({
+      title: "Test Book",
+      plugins: ["another-url"],
+    })
+    .create();
+  expect(result.get("index.html").content).toEqual('<h1 id="index">Index</h1>');
 });

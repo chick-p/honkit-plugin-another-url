@@ -33,21 +33,23 @@ function buildAnotherUrlPath(isIndexHtml, anotherUrl) {
 
 function pageHookHandler(page) {
   const { anotherUrls } = page;
+  // HonKit passes the return value of a page hook to the next plugin's page hook,
+  // so the page must be returned even when there is nothing to do.
   if (!anotherUrls || anotherUrls.length === 0) {
-    return;
+    return page;
   }
   const { book, output } = this;
   const config = book.config.get(`pluginsConfig.${pluginName}`, {});
   const toUrl = output.toURL(page.path);
   const toUrlPath = config.basepath + toUrl;
 
-  anotherUrls.forEach(function (anotherUrl) {
-    const isIndexHtml = anotherUrl.endsWith("/");
-    const anotherUrlPath = buildAnotherUrlPath(isIndexHtml, anotherUrl);
-    output.writeFile(anotherUrlPath, buildContent(toUrlPath));
-  });
-
-  return page;
+  return Promise.all(
+    anotherUrls.map(function (anotherUrl) {
+      const isIndexHtml = anotherUrl.endsWith("/");
+      const anotherUrlPath = buildAnotherUrlPath(isIndexHtml, anotherUrl);
+      return output.writeFile(anotherUrlPath, buildContent(toUrlPath));
+    }),
+  ).then(() => page);
 }
 
 function initHookHandler() {
