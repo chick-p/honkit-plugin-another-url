@@ -1,6 +1,5 @@
-import path from "node:path";
-import tester from "honkit-tester";
 import { expect, test } from "vitest";
+import { buildBook, extractPageContent } from "./test-helpers/build-book.js";
 
 const markdownContent = `---
 anotherUrls:
@@ -15,7 +14,7 @@ function normalizeHtml(html) {
 
 const htmlContent = `<!DOCTYPE html><html lang="en"><head>
         <meta charset="UTF-8">
-        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
         <script>
           const hash = window.location.hash;
           const query = window.location.search;
@@ -28,15 +27,12 @@ const htmlContent = `<!DOCTYPE html><html lang="en"><head>
         </section>
       </body></html>`;
 
-test("Generate another link", async () => {
+test("Generate another link", () => {
   // Only "src" has anotherUrls: the pages are generated in parallel,
   // so two pages writing the same file would make the result depend on timing.
-  const result = await tester
-    .builder()
-    .withContent("# Index")
-    .withPage("src", markdownContent)
-    .withLocalPlugin(path.join(__dirname, "."))
-    .withBookJson({
+  const output = buildBook({
+    pluginDir: __dirname,
+    bookJson: {
       title: "Test Book",
       plugins: ["another-url"],
       pluginsConfig: {
@@ -44,21 +40,33 @@ test("Generate another link", async () => {
           basepath: "/",
         },
       },
-    })
-    .create();
-  const content = result.get("id/dest.html").$.html();
-  expect(normalizeHtml(content)).toEqual(normalizeHtml(htmlContent));
+    },
+    files: {
+      "README.md": "# Index",
+      "src.md": markdownContent,
+      "SUMMARY.md": "# Summary\n\n* [Introduction](README.md)\n* [src](src.md)",
+    },
+  });
+
+  expect(normalizeHtml(output.get("id/dest.html"))).toEqual(
+    normalizeHtml(htmlContent),
+  );
 });
 
-test("Keep a page without anotherUrls", async () => {
-  const result = await tester
-    .builder()
-    .withContent("# Index")
-    .withLocalPlugin(path.join(__dirname, "."))
-    .withBookJson({
+test("Keep a page without anotherUrls", () => {
+  const output = buildBook({
+    pluginDir: __dirname,
+    bookJson: {
       title: "Test Book",
       plugins: ["another-url"],
-    })
-    .create();
-  expect(result.get("index.html").content).toEqual('<h1 id="index">Index</h1>');
+    },
+    files: {
+      "README.md": "# Index",
+      "SUMMARY.md": "# Summary\n\n* [Introduction](README.md)",
+    },
+  });
+
+  expect(extractPageContent(output.get("index.html"))).toEqual(
+    '<h1 id="index">Index</h1>',
+  );
 });
